@@ -260,7 +260,7 @@ footer img{height:28px}
       <label class="opt"><input type="radio" name="when" value="look"><span data-t="w3"></span></label>
     </div></fieldset>
     <fieldset><legend><label for="goal" data-t="lGoal"></label></legend><textarea id="goal"></textarea></fieldset>
-    <fieldset><legend data-t="lYou"></legend><div class="two">
+    <fieldset id="youfs"><legend data-t="lYou"></legend><div class="two">
       <input type="text" id="name" autocomplete="name">
       <input type="text" id="contact" autocomplete="tel">
     </div></fieldset>
@@ -388,7 +388,7 @@ q3:"¿Das clase a niños?",a3:"No. Solo adultos y, como excepción, adolescentes
 q4:"¿Cómo funcionan los grupos?",a4:"Puedes venir con tu propio grupo de 3–4 personas o apuntarte a la lista de espera. Yo formo los grupos juntando a personas con nivel, edad, intereses y horario parecidos.",
 q5:"¿Online o presencial?",a5:"Las clases particulares y de grupo son online. Para empresas en Alicante también hago clases presenciales.",
 q6:"¿Cómo se paga?",a6:"Por mes, al empezar cada mes de clases.",
-fH:"Encuentra tu plan",fP:"Responde unas preguntas rápidas (2 minutos) y te recomiendo el plan que mejor te encaja. No es un examen de nivel: al final recibo tus respuestas y te contesto personalmente.",
+fH:"Encuentra tu plan",fP:"Responde unas preguntas rápidas (2 minutos) y te digo al momento qué plan te encaja. No es un examen de nivel y no hace falta dejar tus datos para ver el resultado.",ctaH:"¿Te preparo tu plan personalizado?",ctaP:"Déjame tu nombre y un email o teléfono y te escribo personalmente con horarios, precio exacto y siguientes pasos.",ctaBtn:"Sí, quiero mi plan",ctaNote:"Sin compromiso. Solo lo uso para responderte.",
 lLang:"¿Qué idioma quieres aprender?",oEn:"Inglés",oEs:"Español (soy expat)",
 lWant:"¿Qué formato te interesa?",hWant:"Puedes marcar más de uno.",oInd:"Particular",oGrp:"En grupo",oCo:"Para mi empresa",oExp:"Clase exprés",
 lHave:"¿Ya tienes grupo?",oHaveY:"Sí, somos 3–4",oHaveN:"No, búscame uno",
@@ -456,7 +456,7 @@ q3:"Do you teach children?",a3:"No. Adults only and, as an exception, teenagers 
 q4:"How do groups work?",a4:"Bring your own group of 3–4 people or join the waiting list. I build groups by matching people with similar level, age, interests and schedule.",
 q5:"Online or in person?",a5:"One-to-one and group classes are online. Companies in Alicante can also have classes in person.",
 q6:"How do I pay?",a6:"Monthly, at the start of each month of classes.",
-fH:"Find your plan",fP:"Answer a few quick questions (2 minutes) and I'll recommend the plan that suits you best. It's not a level test: I receive your answers and reply to you personally.",
+fH:"Find your plan",fP:"Answer a few quick questions (2 minutes) and see instantly which plan suits you. It's not a level test, and you don't need to leave your details to see the result.",ctaH:"Want me to prepare your personalised plan?",ctaP:"Leave your name and an email or phone number and I'll write to you personally with times, the exact price and next steps.",ctaBtn:"Yes, I want my plan",ctaNote:"No commitment. I'll only use it to reply to you.",
 lLang:"Which language do you want to learn?",oEn:"English",oEs:"Spanish (I'm an expat)",
 lWant:"Which format interests you?",hWant:"You can choose more than one.",oInd:"One-to-one",oGrp:"Group",oCo:"For my company",oExp:"Express class",
 lHave:"Do you already have a group?",oHaveY:"Yes, we're 3–4",oHaveN:"No, find me one",
@@ -489,7 +489,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 function apply(){
   const d = T[L]; document.documentElement.lang = L;
   document.querySelectorAll('[data-t]').forEach(el => { const k = el.dataset.t; if(k in d){ if(el.tagName==="UL") el.innerHTML = d[k]; else el.textContent = d[k]; } });
-  document.getElementById('goal').placeholder = d.goalPh; document.getElementById('name').placeholder = d.namePh; document.getElementById('contact').placeholder = d.contactPh;
+  document.getElementById('goal').placeholder = d.goalPh; 
   [['coName','coNamePh'],['coSector','coSectorPh'],['coNotes','notesPh'],['coPerson','coPersonPh'],['coContact','coContactPh']].forEach(([i,k]) => document.getElementById(i).placeholder = d[k]);
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l===L)));
   if(out.classList.contains('show')) render();
@@ -507,7 +507,7 @@ const fail = box => { if(!box) return; const n = document.createElement("p"); n.
 function collect(){
   return {lang:one('lang'),want:many('want'),have:one('have'),age:one('age'),time:many('time'),likes:document.getElementById('likes').value.trim(),
     who:one('who'),lvl:one('lvl'),bud:one('bud'),when:one('when'),goal:document.getElementById('goal').value.trim(),
-    name:document.getElementById('name').value.trim(),contact:document.getElementById('contact').value.trim()};
+    name:'',contact:''};
 }
 function verdict(x){
   const d = T[L], w = x.want, g = w.includes('grp'), i = w.includes('ind');
@@ -518,24 +518,40 @@ function verdict(x){
   if(x.bud==="mid") return {k:"warm",t:d.rMid,p:d.rMidP + (g?d.rAlso:"")};
   return {k:"hot",t:d.rTop,p:d.rTopP + (g?d.rAlso:"")};
 }
-function render(){
-  const d = T[L], x = data, v = verdict(x);
+const youfs = document.getElementById('youfs'); if(youfs) youfs.remove();
+function buildMsg(x,v){
+  const d = T[L];
   const temp = v.k==="hot" && x.when==="look" ? d.t.cold : d.t[v.k];
   const lines = [d.mHi,"",`${d.mName}: ${x.name}`,`${d.mContact}: ${x.contact}`,`${d.mLang}: ${lbl('lang',x.lang)}`,`${d.mWant}: ${x.want.map(v=>lbl('want',v)).join(", ")}`];
   if(x.want.includes('grp')) lines.push(`${d.mHave}: ${x.have?lbl('have',x.have):"-"}`,`${d.mAge}: ${x.age||"-"}`,`${d.mTime}: ${x.time.map(v=>lbl('time',v)).join(", ")||"-"}`,`${d.mLikes}: ${x.likes||"-"}`);
   lines.push(`${d.mWho}: ${lbl('who',x.who)}`,`${d.mLvl}: ${x.lvl?lbl('lvl',x.lvl):"-"}`,`${d.mBud}: ${lbl('bud',x.bud)}`,`${d.mWhen}: ${x.when?lbl('when',x.when):"-"}`,`${d.mGoal}: ${x.goal||"-"}`,`${d.mPlan}: ${v.t}`,`(Prioridad interna: ${temp})`);
-  const msg = lines.join("\n"); last = {nombre:x.name,contacto:x.contact,prioridad:temp,respuestas:msg};
+  return {nombre:x.name,contacto:x.contact,prioridad:temp,respuestas:lines.join("\n")};
+}
+function render(){
+  const d = T[L], x = data, v = verdict(x);
+  if(youfs) youfs.remove();
   out.innerHTML = `<h3 style="font-size:22px">${esc(v.t)}</h3><p style="color:var(--mute)">${esc(v.p)}</p>` +
-    (v.k!=="no" ? `<p class="thanks" style="font-weight:600;margin-top:14px">${esc(d.wa)}</p>` : "") +
+    (v.k!=="no" ? `<div id="cta2" style="margin-top:22px;padding-top:20px;border-top:1px solid var(--line)"><h3 style="font-size:19px">${esc(d.ctaH)}</h3><p style="color:var(--mute)">${esc(d.ctaP)}</p><div id="youslot"></div><p class="err" id="err2" role="alert"></p><button class="btn" type="button" id="go2">${esc(d.ctaBtn)}</button><p class="note">${esc(d.ctaNote)}</p></div>` : "") +
     `<p class="note"><a href="#empezar" id="again">${esc(d.again)}</a></p>`;
+  if(v.k!=="no" && youfs){
+    youfs.querySelector('legend').textContent = d.lYou; youfs.querySelector('#name').placeholder = d.namePh; youfs.querySelector('#contact').placeholder = d.contactPh;
+    document.getElementById('youslot').appendChild(youfs);
+    document.getElementById('go2').addEventListener('click', () => {
+      const name = document.getElementById('name').value.trim(), contact = document.getElementById('contact').value.trim();
+      if(!name || !contact){ document.getElementById('err2').textContent = T[L].eContact; return; }
+      data.name = name; data.contact = contact; last = buildMsg(data, verdict(data));
+      const box = document.getElementById('cta2'); youfs.remove();
+      box.innerHTML = `<p class="thanks" style="font-weight:600">${esc(T[L].wa)}</p>`;
+      post("particular", last, box);
+    });
+  }
   document.getElementById('again').addEventListener('click', () => { out.classList.remove('show'); f.style.display=""; });
 }
 f.addEventListener('submit', e => {
   e.preventDefault();
   const x = collect(), d = T[L];
   if(!x.lang || !x.want.length || !x.who || !x.bud){ err.textContent = d.eReq; return; }
-  if((!x.name || !x.contact)){ err.textContent = d.eContact; return; }
-  err.textContent = ""; data = x; render(); post("particular", last, out);
+  err.textContent = ""; data = x; render();
   f.style.display = "none"; out.classList.add('show'); out.scrollIntoView({block:"center"});
 });
 let cdata = null;
